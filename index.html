@@ -565,16 +565,24 @@ select, input[type="text"] {
 }
 
 /* ======================================================= section switching */
+/* Four tabs and Share have to fit a 360px phone. A fixed 22px between them
+   pushed Share off the right edge once Recap arrived, so the spacing gives way
+   first, then the tracking; past that the row scrolls rather than wraps. */
 .tabs {
   max-width: var(--wrap); margin: 0 auto; padding: 0 var(--pad);
-  display: flex; gap: 4px;
+  display: flex; gap: clamp(10px, 3.4vw, 22px);
+  overflow-x: auto; scrollbar-width: none;
 }
+.tabs::-webkit-scrollbar { display: none; }
 .tabs button {
   font: inherit; font-weight: 800; font-stretch: 88%; font-size: 13px;
   letter-spacing: .05em; text-transform: uppercase;
-  padding: 13px 2px 12px; margin-right: 18px;
+  padding: 13px 2px 12px; flex: 0 0 auto;
   border: 0; border-bottom: 2.5px solid transparent; background: none;
   color: var(--ink-3); cursor: pointer;
+}
+@media (max-width: 400px) {
+  .tabs button { letter-spacing: .02em; font-size: 12.5px; }
 }
 .tabs button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--court); }
 .tabs .tabshare { margin: 0 0 0 auto; color: var(--court-ink); }
@@ -1073,7 +1081,7 @@ td .dot {
 .holdcheck input { width: 20px; height: 20px; margin: 0; accent-color: var(--court); flex: 0 0 auto; }
 
 @media (min-width: 880px) {
-  #tabRatings, #tabMatchups { max-width: 1080px; }
+  #tabRatings, #tabMatchups, #tabRecap { max-width: 1080px; }
   body.wide .top-in, body.wide .tabs { max-width: 1080px; }
   .ratinglayout {
     display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr);
@@ -1132,6 +1140,122 @@ td .dot {
   gap: 12px; flex-wrap: wrap;
 }
 
+/* ------------------------------------------------------------------ recap
+   One person's night. The same parts as the rest of the app -- card lists,
+   mono figures, green and red only once a number clears its luck band --
+   arranged as a summary on top and the evidence underneath. */
+.recapnav { display: flex; gap: 8px; align-items: center; }
+.recapnav select { flex: 1 1 auto; min-width: 0; }
+.recapnav .btn { min-width: 44px; padding: 9px 12px; font-size: 20px; line-height: 1; }
+
+.rhead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rname { margin: 0; font-size: 26px; font-weight: 850; font-stretch: 86%; letter-spacing: -.01em; line-height: 1.1; }
+.rdate { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+.rrec { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
+.rwl {
+  font-family: var(--mono); font-size: 44px; font-weight: 700; line-height: 1;
+  font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+}
+.rpts { font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
+.rpts b { color: var(--ink); }
+.rverdict { margin: 12px 0 0; font-size: 15px; font-weight: 650; line-height: 1.4; text-wrap: pretty; }
+
+.rstats {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px;
+  background: var(--rule); border: 1px solid var(--rule); border-radius: var(--r);
+  overflow: hidden; margin-top: 14px;
+}
+.rstat { background: var(--card); padding: 10px 12px; min-width: 0; }
+.rstat .k {
+  font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase;
+  color: var(--ink-3); font-weight: 800;
+}
+.rstat .v {
+  font-family: var(--mono); font-size: 21px; font-weight: 700; margin-top: 3px;
+  font-variant-numeric: tabular-nums; line-height: 1.15;
+}
+.rstat .s { font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); margin-top: 3px; line-height: 1.35; }
+/* a number that clears its luck band is coloured; one that does not stays ink */
+.rstat .v.up, .recapside b.up, .rres b.up, .mmeta b.up { color: var(--good); }
+.rstat .v.down, .recapside b.down, .rres b.down, .mmeta b.down { color: var(--crit); }
+.rstat .v.dim { color: var(--ink); }
+.recapside b.dim, .mmeta b.dim { color: var(--ink); }
+
+.rfig { margin: 4px 0 14px; }
+.rgame { transition: background .12s; }
+.rgame.on { background: var(--court-w); box-shadow: inset 3px 0 0 var(--court); }
+.rn {
+  display: inline-block; min-width: 2.1ch; margin-right: 4px; padding: 1px 5px;
+  border-radius: 6px; background: var(--sunk); color: var(--ink-2);
+  font-family: var(--mono); font-size: 11px; font-weight: 700; text-align: center;
+}
+.rsc { font-family: var(--mono); font-size: 13.5px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rsc.won { color: var(--good); }
+.rsc.lost { color: var(--ink-2); }
+.rres {
+  display: flex; align-items: center; gap: 10px; margin-top: 5px;
+  font-size: 12px; color: var(--ink-2);
+}
+/* each game's points against expectations: out from a centre line, right for
+   better than expected, left for worse */
+.rbar {
+  position: relative; flex: 0 0 96px; height: 8px; border-radius: 4px; background: var(--sunk);
+}
+.rbar::after {
+  content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1.5px;
+  background: var(--rule-2); transform: translateX(-50%);
+}
+.rbar i { position: absolute; top: 0; bottom: 0; }
+.rbar i.pos { left: 50%; background: var(--good); border-radius: 0 4px 4px 0; }
+.rbar i.neg { right: 50%; background: var(--crit); border-radius: 4px 0 0 4px; }
+.rtags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.rtag {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  background: var(--sunk); color: var(--ink-2);
+  font-size: 11px; font-weight: 700; line-height: 1.5; white-space: nowrap;
+}
+.rtag.hot { background: var(--ball-w); color: var(--ball-ink); }
+.mteams .rtag { margin-left: 4px; vertical-align: 1px; }
+.idelta.me b { text-decoration: underline; text-underline-offset: 2px; }
+.rgap {
+  padding: 6px 12px; background: var(--sunk); color: var(--ink-3);
+  font-size: 12px; font-family: var(--mono);
+}
+
+.kvs { border-top: 1px solid var(--rule); }
+.kv {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 14px;
+  padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 14px;
+}
+.kv .kk { color: var(--ink-2); flex: 0 1 auto; }
+.kv .vv {
+  text-align: right; font-family: var(--mono); font-size: 13px; font-weight: 600;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.kv .vv .amp { color: var(--ink-3); }
+.kv .vv i {
+  display: block; font-style: normal; font-weight: 400; font-size: 11.5px; color: var(--ink-3);
+}
+.rlist { margin: 0; padding-left: 20px; }
+.rlist li { padding: 3px 0; font-size: 14px; }
+.rlist li::marker { color: var(--court); }
+
+.rboard.me { box-shadow: inset 3px 0 0 var(--court); }
+.rwho {
+  font: inherit; font-weight: 700; color: var(--court-ink); background: none; border: 0;
+  padding: 6px 0; margin: -6px 0; cursor: pointer; text-decoration: underline;
+  text-decoration-color: var(--rule-2); text-underline-offset: 3px; min-height: 32px;
+}
+.rboard.me .rwho { color: var(--ink); text-decoration: none; }
+
+@media (min-width: 880px) {
+  .recaplayout {
+    display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+    gap: 32px; align-items: start;
+  }
+  .recapside > section:first-child { border-top: 0; padding-top: 6px; }
+  .rstats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 </style>
 </head>
 <body>
@@ -1142,6 +1266,7 @@ td .dot {
   </div>
   <nav class="tabs" id="tabs">
     <button type="button" data-tab="tonight" aria-pressed="true">Tonight</button>
+    <button type="button" data-tab="recap" aria-pressed="false">Recap</button>
     <button type="button" data-tab="ratings" aria-pressed="false">Ratings</button>
     <button type="button" data-tab="matchups" aria-pressed="false">Matchups</button>
     <button type="button" class="tabshare" id="shareView"
@@ -1440,6 +1565,27 @@ td .dot {
   </section>
 
   <footer class="foot" id="foot3"></footer>
+</main>
+
+<!-- ================================================= 4 · one person's night -->
+<main class="wrap hidden" id="tabRecap">
+
+  <section class="first">
+    <h2>One night, one player</h2>
+    <div class="recapnav">
+      <button type="button" class="btn small ghost" id="recapPrev"
+              aria-label="Their previous night">&lsaquo;</button>
+      <select id="recapNight" aria-label="Which night"></select>
+      <button type="button" class="btn small ghost" id="recapNext"
+              aria-label="Their next night">&rsaquo;</button>
+    </div>
+    <div class="chips" id="recapPick" style="margin-top:12px"></div>
+    <p class="note" id="recapNote" style="margin-top:10px"></p>
+  </section>
+
+  <div id="recapBody"></div>
+
+  <footer class="foot" id="foot4"></footer>
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -2009,8 +2155,15 @@ function linkSource() {
  * positions in percent, and hold names the player held steady. A link with any
  * of these is a whole view, so one without `hold` turns holding off and one
  * without `range` shows all of it. A link with only `who` -- the older kind --
- * leaves the rest as the reader had it. */
-const LINK_TABS = ["tonight", "ratings", "matchups"];
+ * leaves the rest as the reader had it.
+ *
+ * A Recap link names one player and the night, as the log writes the date:
+ *
+ *     ?tab=recap&who=Ann&night=11/9/2026
+ *
+ * The night is always written out, so a link sent about Tuesday still opens
+ * Tuesday after Thursday has been logged. */
+const LINK_TABS = ["tonight", "recap", "ratings", "matchups"];
 const LINK_RATINGS = ["win", "fade", "lines", "range", "hold"];
 function linkView() {
   try {
@@ -2019,8 +2172,9 @@ function linkView() {
     const who = (q.get("who") || "").split(",").map((s) => s.trim()).filter(Boolean);
     const view = {};
     LINK_RATINGS.forEach((k) => { if (q.has(k)) view[k] = (q.get(k) || "").trim(); });
-    return { tab: LINK_TABS.includes(tab) ? tab : "", who, ratings: view };
-  } catch (e) { return { tab: "", who: [], ratings: {} }; }
+    return { tab: LINK_TABS.includes(tab) ? tab : "", who, ratings: view,
+             night: (q.get("night") || "").trim() };
+  } catch (e) { return { tab: "", who: [], ratings: {}, night: "" }; }
 }
 const LINK_VIEW = linkView();
 
@@ -2431,6 +2585,9 @@ const S = {
   matchupSel: [],      // players picked in the Matchups tab -- a matchup shows
                        // only if every one of them is in it, either side
   batchN: 6,           // how many rounds "Plan ahead" queues in one tap
+  recapWho: "",        // the Recap tab's player; empty picks whoever played most
+  recapNight: "",      // ...and night, as the log writes the date; empty follows
+                       // the latest, so tonight shows up on its own
 };
 
 /* Anything that is about *these* people, as opposed to how the reader likes
@@ -2442,11 +2599,12 @@ function forgetPeople() {
   S.shown = []; S.noSmall = []; S.discarded = []; S.matchupSel = [];
   S.custom = { p: ["", "", "", ""], sa: "", sb: "" };
   S.hold = "";         // a name; whether to hold anyone at all is a preference
+  S.recapWho = ""; S.recapNight = "";    // a person, and a night of that log
 }
 
 const PERSIST = ["tab", "here", "target", "courts", "w", "prefsOpen", "rosterOpen", "planOpen",
                  "plan", "games", "window", "fade", "shown", "chartMode", "custom", "extra", "noSmall", "range", "minQ", "sourceUrl", "sourceOpen",
-                 "holdOn", "hold",
+                 "holdOn", "hold", "recapWho", "recapNight",
                  "srcKey", "theme", "skin", "lookOpen", "matchupSel", "batchN", "defaultsRev"];
 
 function save() {
@@ -3298,11 +3456,13 @@ function render() {
   $("#tabTonight").classList.toggle("hidden", S.tab !== "tonight");
   $("#tabRatings").classList.toggle("hidden", S.tab !== "ratings");
   $("#tabMatchups").classList.toggle("hidden", S.tab !== "matchups");
+  $("#tabRecap").classList.toggle("hidden", S.tab !== "recap");
   $$("#tabs button[data-tab]").forEach((b) =>
     b.setAttribute("aria-pressed", b.dataset.tab === S.tab ? "true" : "false"));
 
   if (S.tab === "tonight") renderTonight();
   else if (S.tab === "ratings") renderRatings();
+  else if (S.tab === "recap") renderRecap();
   else renderMatchups();
   renderMeta();
 }
@@ -5278,6 +5438,1027 @@ function renderMatchups() {
     : "Nobody left once the filter is applied.";
 }
 
+/* ============================================================== 7 · recap
+ *
+ * One person's evening: every game they played, what was expected of it, what
+ * it did to their rating, and how the night sits against their others.
+ *
+ * Two fits, and which one answers which question matters:
+ *
+ *  - What was EXPECTED comes from the ratings as they stood when the night
+ *    began: the picking fit (whole log, 100-game half-life) on every game
+ *    before the night's first. A fit that included the night would have
+ *    learned from the very results it is being compared with and shrunk every
+ *    surprise. This is what the planner believed when it picked the games, and
+ *    the Ratings tab's window and fade do not touch it.
+ *  - What the night DID to a rating uses the Ratings tab's window and fade, so
+ *    the numbers agree with the chart someone will check them against. The
+ *    night counts as one moment: every fit starts at the same game and is
+ *    weighted as seen from the night's last game, so nothing ages or drops out
+ *    halfway through and the games' parts add up to the night exactly.
+ *
+ * A margin belongs to a team, so "points vs expected" is shared with the
+ * partner; only the rating change splits credit between the two.
+ *
+ * A night is a handful of games with about 3.75 points of luck in each, so
+ * every total carries a 90% luck band and is coloured only when it clears it
+ * -- the rule the Ratings tab's gains already follow. Grey means it could be
+ * luck, and most nights are mostly grey.
+ *
+ * The sheet has no court or round column, so an old night cannot say who sat
+ * when -- only how many of the night's games someone was in. Tonight's games
+ * carry rounds, so tonight can.
+ */
+const RECAP_MIN_BEFORE = 20;   // games logged before a night, for it to have expectations
+const RECAP_TREND = 10;        // nights on the rating trend
+const UPSET = 0.35;            // a win at or under this chance; a loss at or over 1 - it
+
+/** "11/9/2026" as a UTC day, so a link and the log agree whatever the padding. */
+function dayOf(str) {
+  const [m, d, y] = String(str || "").split("/").map(Number);
+  return y && m && d ? Date.UTC(y, m - 1, d) : NaN;
+}
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const dayName = (t) => DOW[new Date(t).getUTCDay()];
+const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th"
+  : ["th", "st", "nd", "rd"][n % 10] || "th");
+const chance = (p) => (p < 0.005 ? "<1" : p > 0.995 ? ">99" : String(Math.round(100 * p)));
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + "s"}`;
+/** Coloured only once it clears the luck band: "up", "down", or "dim". */
+const beyond = (v, band) => (v > band ? "up" : v < -band ? "down" : "dim");
+
+/** Every night, oldest first: its date and the span [s, e] of its games in
+ *  `games`. Contiguous, because the log is sorted by date and tonight's games
+ *  are appended after it -- and tonight joins any of today's already logged. */
+function nightsOf(games) {
+  const today = dayOf(todayStr());
+  const out = [];
+  games.forEach((g, i) => {
+    const t = g.tonight ? today : g.t;
+    const last = out[out.length - 1];
+    if (last && last.t === t) { last.e = i; if (g.tonight) last.live = true; }
+    else out.push({ t, date: g.date, s: i, e: i, live: !!g.tonight });
+  });
+  return out;
+}
+
+/** Everything the tab reads, rebuilt only when the games or the Ratings tab's
+ *  lens change. Fits are memoised per night, because the arrows walk through
+ *  a dozen nights and each one asks for the same ones again. */
+function recapFrom(games) {
+  const roster = rosterOf(games);
+  return {
+    games, roster, nights: nightsOf(games), sigma: noiseSD(games, roster),
+    pre: new Map(), targets: new Map(), moves: new Map(), at: new Map(), careers: new Map(),
+  };
+}
+let RECAP = null;
+function recapData() {
+  const sig = [S.window, S.fade, todayStr(), JSON.stringify(S.games)].join("|");
+  if (RECAP && RECAP.log === LOG && RECAP.sig === sig) return RECAP;
+  RECAP = Object.assign(recapFrom(allGames()), { log: LOG, sig });
+  return RECAP;
+}
+
+/** The ratings as they stood when night k began, centred on the group --
+ *  or null when too little came before it for them to mean anything. */
+function preRates(R, k) {
+  if (R.pre.has(k)) return R.pre.get(k);
+  const s = R.nights[k].s;
+  let out = null;
+  if (s >= RECAP_MIN_BEFORE) {
+    const fit = ridge(R.games.slice(0, s), R.roster, fadeWeights(0, s, s - 1, PICK_FADE));
+    const beta = centred(fit, MIN_IN_WINDOW);
+    out = { rate: {}, seen: {} };
+    R.roster.forEach((p, i) => { out.rate[p] = beta[i]; out.seen[p] = fit.games[i]; });
+  }
+  R.pre.set(k, out);
+  return out;
+}
+
+/**
+ * What a night was played to. Almost always 11, but three nights in this log
+ * went to 6, 7, 8 or 15, and judging a game to 7 against a race to 11 would
+ * call every one of them a blowout. A game that ended without deuce left its
+ * winner exactly on the target, so the commonest such winning score is it;
+ * a deuce game (won by exactly two) says only that the target was no higher.
+ * A tie goes to the longer target. This is src/data.py's rule, so the recap
+ * and the Almanac agree on which games were short.
+ */
+function nightTarget(R, k) {
+  if (R.targets.has(k)) return R.targets.get(k);
+  const n = R.nights[k];
+  const tally = (clean) => {
+    const c = {};
+    for (let i = n.s; i <= n.e; i++) {
+      const g = R.games[i], w = Math.max(g.sa, g.sb);
+      if (!clean || w - Math.min(g.sa, g.sb) > 2) c[w] = (c[w] || 0) + 1;
+    }
+    return c;
+  };
+  // with no clean game at all, every winning score votes -- data.py again
+  let count = tally(true);
+  if (!Object.keys(count).length) count = tally(false);
+  let best = S.target, top = 0;
+  Object.keys(count).forEach((w) => {
+    if (count[w] > top || (count[w] === top && Number(w) > best)) { top = count[w]; best = Number(w); }
+  });
+  R.targets.set(k, best);
+  return best;
+}
+
+/** One game's target: the night's, unless its winner stopped short of that,
+ *  in which case it was a shorter game and the winning score is its target. */
+const gameTarget = (g, night) => Math.min(Math.max(g.sa, g.sb), night);
+
+/** Expected margin and win chance for a rating margin m, in a race to T. The
+ *  margin fixes the per-rally share at the usual target; the same share is
+ *  then read off T's table -- every table is sampled at the same shares. */
+function expectAt(m, T) {
+  if (T === S.target) return { m, w: winProbFromMargin(m, T) };
+  const { lo, hi, f } = atMargin(m, S.target);
+  const t = marginTable(T);
+  const mm = t.ms[lo] + f * (t.ms[hi] - t.ms[lo]);
+  const w = t.ws[lo] + f * (t.ws[hi] - t.ws[lo]);
+  return m < 0 ? { m: -mm, w: 1 - w } : { m: mm, w };
+}
+
+/** One game, seen from `who`'s side of the net. `nightT` is what the night
+ *  was played to; the game's own target can be shorter. */
+function gameFor(g, who, pre, nightT, k, i) {
+  const T = gameTarget(g, nightT);
+  const onA = g.a.includes(who);
+  const mine = onA ? g.a : g.b, theirs = onA ? g.b : g.a;
+  const ms = onA ? g.sa : g.sb, ts = onA ? g.sb : g.sa;
+  const x = {
+    i, k, g, T, mine, theirs, partner: mine[0] === who ? mine[1] : mine[0],
+    ms, ts, won: ms > ts, margin: ms - ts, exp: null, p: null, resid: null, q: null,
+  };
+  if (pre) {
+    const sum = (t) => t.reduce((a, p) => a + (pre.rate[p] || 0), 0);
+    const ex = expectAt(sum(mine) - sum(theirs), T);
+    x.exp = ex.m; x.p = ex.w; x.resid = x.margin - ex.m;
+    x.q = Math.round(100 * (1 - 2 * Math.abs(ex.w - 0.5)));
+  }
+  return x;
+}
+
+/** Every night `who` played, oldest first, each game against that night's
+ *  expectations. `fresh` marks a night they came to with under four games
+ *  behind them: the ratings had them as average, and said so to nobody. */
+function careerOf(R, who) {
+  if (R.careers.has(who)) return R.careers.get(who);
+  const out = [];
+  R.nights.forEach((n, k) => {
+    const idx = [];
+    for (let i = n.s; i <= n.e; i++) {
+      const g = R.games[i];
+      if (g.a.includes(who) || g.b.includes(who)) idx.push(i);
+    }
+    if (!idx.length) return;
+    const pre = preRates(R, k), T = nightTarget(R, k);
+    out.push({
+      k, night: n, fresh: !!pre && (pre.seen[who] || 0) < MIN_IN_WINDOW,
+      games: idx.map((i) => gameFor(R.games[i], who, pre, T, k, i)),
+    });
+  });
+  R.careers.set(who, out);
+  return out;
+}
+
+/** Record, points, and how both compare with what was expected, with the
+ *  luck band each one needs to clear. */
+function sumUp(list, sigma) {
+  const n = list.length, wins = list.filter((x) => x.won).length;
+  const add = (f) => list.reduce((t, x) => t + f(x), 0);
+  const hasExp = n > 0 && list.every((x) => x.p !== null);
+  return {
+    n, wins, losses: n - wins, pf: add((x) => x.ms), pa: add((x) => x.ts),
+    diff: add((x) => x.margin), hasExp,
+    expW: hasExp ? add((x) => x.p) : null,
+    bandW: hasExp ? BAND_Z * Math.sqrt(add((x) => x.p * (1 - x.p))) : null,
+    resid: hasExp ? add((x) => x.resid) : null,
+    bandR: hasExp ? BAND_Z * sigma * Math.sqrt(n) : null,
+    per: hasExp ? add((x) => x.resid) / n : null,
+    draw: hasExp ? add((x) => x.exp) / n : null,     // expected margin per game
+  };
+}
+
+/**
+ * What night k did to everyone's rating, on the Ratings tab's lens.
+ *
+ * One fit per game boundary, all starting at the same game and all weighted
+ * as seen from the night's last game, so each game's part is that game and
+ * nothing else, and the parts telescope to the night's total exactly. Every
+ * part is centred on the same players -- those rated going in -- because a
+ * rating is a comparison and one night cannot lift everybody.
+ *
+ * A window shorter than the night is stretched to hold the whole night;
+ * a window that cut a night in two would credit its first games to nobody.
+ */
+function nightMoves(R, k) {
+  if (R.moves.has(k)) return R.moves.get(k);
+  const { s, e } = R.nights[k];
+  const w = S.window, h = S.fade;
+  const from = w ? Math.max(0, Math.min(s, e + 1 - w)) : 0;
+  const fits = [];
+  for (let end = s; end <= e + 1; end++) {
+    fits.push(ridge(R.games.slice(from, end), R.roster, fadeWeights(from, end - from, e, h)));
+  }
+  const before = fits[0], after = fits[fits.length - 1];
+  const rated = R.roster.map((_, i) => i).filter((i) => before.games[i] >= MIN_IN_WINDOW);
+  const centre = (v) => {
+    const mu = rated.length ? rated.reduce((t, i) => t + v[i], 0) / rated.length : 0;
+    return v.map((x) => x - mu);
+  };
+  const diff = (b, a) => centre(R.roster.map((_, i) => b.beta[i] - a.beta[i]));
+  const per = [];
+  for (let j = 1; j < fits.length; j++) per.push(diff(fits[j], fits[j - 1]));
+  const out = { from, before, after, rated, per, total: diff(after, before),
+                wts: fadeWeights(from, e + 1 - from, e, h) };
+  R.moves.set(k, out);
+  return out;
+}
+
+/**
+ * The luck in player i's night total, as an SD in rating points.
+ *
+ * Both fits are fixed weightings of the scores, so their centred difference is
+ * too: each game loads onto it through A^-1 of the fit after, less A^-1 of the
+ * fit before if it was in that one as well. Re-deal sigma of luck on every
+ * game and the total moves by sigma times the length of that loading.
+ */
+function moveSD(R, mv, k, i) {
+  const { s, e } = R.nights[k];
+  const ix = Object.fromEntries(R.roster.map((p, n) => [p, n]));
+  const Aa = invert(mv.after.A), Ab = invert(mv.before.A);
+  const refOf = (Ai) => R.roster.map((_, j) => (mv.rated.length
+    ? mv.rated.reduce((t, r) => t + Ai[r][j], 0) / mv.rated.length : 0));
+  const ra = refOf(Aa), rb = refOf(Ab);
+  let tot = 0;
+  for (let g = mv.from; g <= e; g++) {
+    const wt = mv.wts ? mv.wts[g - mv.from] : 1;
+    let v = 0;
+    for (const [j, sj] of rowOf(R.games[g], ix)) {
+      v += sj * (Aa[i][j] - ra[j]);
+      if (g < s) v -= sj * (Ab[i][j] - rb[j]);
+    }
+    tot += (wt * v) * (wt * v);
+  }
+  return R.sigma * Math.sqrt(tot);
+}
+
+/**
+ * Everyone's rating at game idx, exactly as the Ratings chart draws it, and
+ * the standings it implies: only players rated there and with enough games in
+ * the log to be charted at all, so a newcomer's first lucky night does not top
+ * the table. `drawn` says whether the chart has a point there yet.
+ */
+function ratingAt(R, idx) {
+  if (idx < 0) return null;
+  if (R.at.has(idx)) return R.at.get(idx);
+  const w = S.window, h = S.fade, from = w ? Math.max(0, idx + 1 - w) : 0;
+  const fit = ridge(R.games.slice(from, idx + 1), R.roster,
+    fadeWeights(from, idx + 1 - from, idx, h));
+  const beta = centred(fit, MIN_IN_WINDOW);
+  const total = Object.create(null);   // names are keys: no prototype to collide with
+  for (let i = 0; i <= idx; i++) playersOf(R.games[i]).forEach((p) => { total[p] = (total[p] || 0) + 1; });
+  const ranked = R.roster.map((p, i) => ({ p, r: beta[i], n: fit.games[i] }))
+    .filter((x) => x.n >= MIN_IN_WINDOW && (total[x.p] || 0) >= chartMinGames())
+    .sort((a, b) => b.r - a.r);
+  const out = { beta, games: fit.games, ranked, drawn: idx + 1 >= (w || 40) };
+  R.at.set(idx, out);
+  return out;
+}
+const rankIn = (st, p) => (st ? st.ranked.findIndex((x) => x.p === p) + 1 : 0);
+function valueIn(R, st, p) {
+  const i = R.roster.indexOf(p);
+  return st && i >= 0 && st.games[i] >= MIN_IN_WINDOW ? st.beta[i] : null;
+}
+
+/** Everything the tab shows about `who` on night k. */
+function recapOf(R, who, k) {
+  const night = R.nights[k], { s, e } = night;
+  const career = careerOf(R, who);
+  const ci = career.findIndex((c) => c.k === k);
+  if (ci < 0) return null;
+  const me = career[ci], prior = career.slice(0, ci), upTo = career.slice(0, ci + 1);
+  const priorGames = prior.flatMap((c) => c.games), allTo = upTo.flatMap((c) => c.games);
+  const sum = sumUp(me.games, R.sigma);
+  const pre = preRates(R, k), T = nightTarget(R, k);
+  const rate = (p) => (pre ? pre.rate[p] || 0 : 0);
+
+  /* ---- the rating */
+  const mv = nightMoves(R, k);
+  const idx = (p) => R.roster.indexOf(p);
+  const moved = (p, j) => {
+    const i = idx(p);
+    if (!mv.rated.includes(i)) return null;
+    return j === undefined ? mv.total[i] : mv.per[j][i];
+  };
+  const pi = idx(who);
+  const move = mv.rated.includes(pi) ? { d: mv.total[pi], band: BAND_Z * moveSD(R, mv, k, pi) } : null;
+  const stB = ratingAt(R, s - 1), stA = ratingAt(R, e);
+  const rankB = rankIn(stB, who), rankA = rankIn(stA, who);
+  const passed = [], passedBy = [];
+  if (rankB && rankA) {
+    stA.ranked.forEach((x) => {
+      const rb = rankIn(stB, x.p);
+      if (!rb || x.p === who) return;
+      const ra = rankIn(stA, x.p);
+      if (rb < rankB && ra > rankA) passed.push(x.p);
+      if (rb > rankB && ra < rankA) passedBy.push(x.p);
+    });
+  }
+
+  /* ---- each game, with its rating parts and its firsts */
+  const seenWith = new Set(priorGames.map((x) => x.partner));
+  const games = me.games.map((x, n) => {
+    const j = x.i - s;
+    const parts = x.mine.concat(x.theirs).map((p) => ({ p, d: moved(p, j) }))
+      .filter((d) => d.d !== null).sort((a, b) => b.d - a.d);
+    const firstTogether = !seenWith.has(x.partner);
+    seenWith.add(x.partner);
+    let firstWin = null;
+    if (x.won) {
+      const key = teamKey(x.theirs);
+      const earlier = priorGames.concat(me.games.slice(0, n)).filter((y) => teamKey(y.theirs) === key);
+      if (earlier.length && !earlier.some((y) => y.won)) firstWin = earlier.length;
+    }
+    return { ...x, j, parts, firstTogether, firstWin,
+             dMe: moved(who, j), dPartner: moved(x.partner, j) };
+  });
+  const others = Object.create(null);
+  games.forEach((x) => x.parts.forEach((d) => {
+    if (d.p !== who) others[d.p] = (others[d.p] || 0) + d.d;
+  }));
+  const touched = Object.keys(others).map((p) => ({ p, d: others[p] }))
+    .sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 4);
+  const withD = games.filter((x) => x.dMe !== null);
+  const helped = withD.length ? withD.reduce((a, b) => (b.dMe > a.dMe ? b : a)) : null;
+  const hurt = withD.length ? withD.reduce((a, b) => (b.dMe < a.dMe ? b : a)) : null;
+  const credited = games.filter((x) => x.dMe !== null && x.dPartner !== null);
+
+  /* ---- partners */
+  const byP = Object.create(null);
+  games.forEach((x) => { (byP[x.partner] = byP[x.partner] || []).push(x); });
+  const partners = Object.keys(byP).map((P) => {
+    const tn = byP[P], all = allTo.filter((x) => x.partner === P);
+    const chem = all.filter((x) => x.resid !== null);
+    return {
+      p: P, n: tn.length, wins: tn.filter((x) => x.won).length,
+      resid: sum.hasExp ? tn.reduce((t, x) => t + x.resid, 0) : null,
+      first: !priorGames.some((x) => x.partner === P),
+      allN: all.length, allW: all.filter((x) => x.won).length,
+      chem: chem.length >= 5 ? {
+        n: chem.length, per: chem.reduce((t, x) => t + x.resid, 0) / chem.length,
+        band: BAND_Z * R.sigma / Math.sqrt(chem.length),
+      } : null,
+    };
+  }).sort((a, b) => b.n - a.n || a.p.localeCompare(b.p));
+  const bestPartner = sum.hasExp && partners.length > 1
+    ? partners.reduce((a, b) => (b.resid / b.n > a.resid / a.n ? b : a)) : null;
+
+  /* ---- opponents, and the draw */
+  const byO = Object.create(null);
+  games.forEach((x) => x.theirs.forEach((o) => { (byO[o] = byO[o] || []).push(x); }));
+  const opponents = Object.keys(byO).map((o) => {
+    const tn = byO[o], all = allTo.filter((x) => x.theirs.includes(o));
+    return { p: o, n: tn.length, wins: tn.filter((x) => x.won).length,
+             allN: all.length, allW: all.filter((x) => x.won).length };
+  }).sort((a, b) => b.n - a.n || a.p.localeCompare(b.p));
+  const there = rosterOf(R.games.slice(s, e + 1)).filter((p) => p !== who);
+  const notFaced = there.filter((p) => !byO[p]);
+  const notPartnered = there.filter((p) => !byP[p]);
+  const partnerAvg = pre ? games.reduce((t, x) => t + rate(x.partner), 0) / games.length : null;
+  const oppAvg = pre ? games.reduce((t, x) =>
+    t + x.theirs.reduce((u, p) => u + rate(p), 0) / x.theirs.length, 0) / games.length : null;
+  const withP = games.filter((x) => x.p !== null);
+  const toughest = withP.length ? withP.reduce((a, b) => (b.p < a.p ? b : a)) : null;
+  const easiest = withP.length ? withP.reduce((a, b) => (b.p > a.p ? b : a)) : null;
+  const upsets = withP.filter((x) => (x.won && x.p <= UPSET) || (!x.won && x.p >= 1 - UPSET));
+  const upsetWin = upsets.filter((x) => x.won).reduce((a, b) => (!a || b.p < a.p ? b : a), null);
+
+  /* ---- the whole night: everybody's, on the same expectations */
+  const board = [who].concat(there).map((p) => {
+    const lst = [];
+    for (let i = s; i <= e; i++) {
+      const g = R.games[i];
+      if (g.a.includes(p) || g.b.includes(p)) lst.push(gameFor(g, p, pre, T, k, i));
+    }
+    return { p, su: sumUp(lst, R.sigma), d: moved(p) };
+  });
+  board.sort((a, b) => (a.su.hasExp ? b.su.per - a.su.per : b.su.wins / b.su.n - a.su.wins / a.su.n)
+    || a.p.localeCompare(b.p));
+  const maxN = Math.max(...board.map((b) => b.su.n));
+  // a player of the night has to have played a fair share of it
+  const contenders = board.filter((b) => b.su.hasExp && b.su.n >= Math.max(2, Math.ceil(maxN / 2)));
+  const star = contenders.length ? contenders[0].p : "";
+  const draws = board.filter((b) => b.su.draw !== null).sort((a, b) => a.su.draw - b.su.draw);
+  const drawRank = draws.findIndex((b) => b.p === who) + 1;
+
+  /* ---- against their own other nights */
+  const scored = upTo.filter((c) => c.games.every((x) => x.resid !== null));
+  const perOf = (c) => c.games.reduce((t, x) => t + x.resid, 0) / c.games.length;
+  const nightRank = sum.hasExp ? 1 + scored.filter((c) => c.k !== k && perOf(c) > sum.per).length : 0;
+  let since = null;
+  if (sum.hasExp) {
+    for (let j = scored.length - 1; j >= 0; j--) {
+      if (scored[j].k < k && perOf(scored[j]) > sum.per) { since = scored[j]; break; }
+    }
+  }
+  const sinceGap = since ? career.filter((c) => c.k > since.k && c.k < k).length : 0;
+  const otherScored = scored.filter((c) => c.k !== k);
+  const usual = priorGames.length ? {
+    nights: prior.length,
+    winRate: priorGames.filter((x) => x.won).length / priorGames.length,
+    margin: priorGames.reduce((t, x) => t + x.margin, 0) / priorGames.length,
+    games: priorGames.length / prior.length,
+    per: otherScored.length ? otherScored.reduce((t, c) => t + perOf(c), 0) / otherScored.length : null,
+  } : null;
+
+  /* ---- the rating, night by night */
+  const trend = upTo.map((c) => {
+    const st = ratingAt(R, c.night.e), v = valueIn(R, st, who);
+    return st.drawn && v !== null ? { k: c.k, date: c.night.date, v, cur: c.k === k } : null;
+  }).filter(Boolean);
+  const after = valueIn(R, stA, who), beforeV = valueIn(R, stB, who);
+
+  /* ---- bests, firsts and milestones */
+  const bests = [];
+  if (ci === 0) bests.push("Their first night in the log");
+  if (prior.length >= 3) {
+    const most = Math.max(...prior.map((c) => c.games.filter((x) => x.won).length));
+    if (sum.wins > most) bests.push(`Most wins in a night: <b>${sum.wins}</b>, the old best was ${most}`);
+    else if (sum.wins === most && most > 0) bests.push(`Equals their most wins in a night: <b>${most}</b>`);
+    const pw = priorGames.filter((x) => x.won);
+    const big = pw.length ? Math.max(...pw.map((x) => x.margin)) : 0;
+    const top = games.filter((x) => x.won).reduce((a, b) => (!a || b.margin > a.margin ? b : a), null);
+    if (top && top.margin > big) bests.push(`Biggest win yet: <b>${top.ms}–${top.ts}</b> in game ${top.j + 1}`);
+    const old = trend.filter((x) => !x.cur);
+    const cur = trend.find((x) => x.cur);
+    if (cur && old.length >= 3 && cur.v > Math.max(...old.map((x) => x.v)))
+      bests.push(`Highest rating yet: <b>${signed(cur.v, 2)}</b>`);
+  }
+  if (sum.hasExp && nightRank === 1 && scored.length >= 5)
+    bests.push(`Best night against the ratings of all ${scored.length}`);
+  games.filter((x) => x.firstWin).forEach((x) => bests.push(
+    `First win against ${esc(x.theirs.join(" & "))}, after ${plural(x.firstWin, "loss", "losses")}`));
+  partners.filter((p) => p.first).forEach((p) => bests.push(`First time partnering ${esc(p.p)}`));
+  const g0 = priorGames.length, w0 = priorGames.filter((x) => x.won).length;
+  for (let m = 50; m <= g0 + sum.n; m += 50) if (m > g0) bests.push(`${ord(m)} game`);
+  for (let m = 25; m <= w0 + sum.wins; m += 25) if (m > w0) bests.push(`${ord(m)} win`);
+  const ks = new Set(career.map((c) => c.k));
+  let streak = 0;
+  for (let j = k; j >= 0 && ks.has(j); j--) streak++;
+  if (streak >= 3) bests.push(`${streak} nights running`);
+  const gap = ci > 0 ? k - career[ci - 1].k - 1 : 0;
+  if (gap >= 3) bests.push(`Back after missing ${gap} nights`);
+
+  /* ---- odds and ends */
+  const close = (arr) => { const c = arr.filter((x) => Math.abs(x.margin) === 2);
+    return { n: c.length, w: c.filter((x) => x.won).length }; };
+  const shut = (arr) => ({ won: arr.filter((x) => x.won && x.ts === 0).length,
+                           lost: arr.filter((x) => !x.won && x.ms === 0).length });
+  let run = 0, bestRun = 0;
+  games.forEach((x) => { run = x.won ? run + 1 : 0; bestRun = Math.max(bestRun, run); });
+  const halves = (arr) => { const h = Math.floor(arr.length / 2);
+    return [arr.slice(0, h), arr.slice(arr.length - h)]; };
+  const meanR = (a) => a.reduce((t, x) => t + x.resid, 0) / a.length;
+  const lateNow = sum.hasExp && games.length >= 4
+    ? (() => { const [a, b] = halves(games); return { early: meanR(a), late: meanR(b) }; })() : null;
+  let E = 0, nE = 0, L = 0, nL = 0, lateNights = 0;
+  scored.forEach((c) => {
+    if (c.games.length < 4) return;
+    const [a, b] = halves(c.games);
+    a.forEach((x) => { E += x.resid; nE++; });
+    b.forEach((x) => { L += x.resid; nL++; });
+    lateNights++;
+  });
+  const lateAll = nE >= 8 ? { early: E / nE, late: L / nL, diff: L / nL - E / nE,
+    band: BAND_Z * R.sigma * Math.sqrt(1 / nE + 1 / nL), nights: lateNights } : null;
+
+  /* ---- tonight, while it is still going */
+  let live = null;
+  if (night.live) {
+    const rounds = new Set(S.games.filter((g) => g.round !== undefined).map((g) => g.round));
+    const mine = new Set(S.games.filter((g) => g.round !== undefined && playersOf(g).includes(who))
+      .map((g) => g.round));
+    live = { smalls: S.games.filter((g) => isSmall(g) && playersOf(g).includes(who)),
+             rounds: rounds.size, sat: rounds.size - mine.size };
+  }
+
+  return {
+    who, k, night, T, sum, pre, fresh: me.fresh, games, nightGames: e - s + 1,
+    move, after, before: beforeV, rankA, rankB, rankedN: stA.ranked.length, passed, passedBy,
+    helped, hurt, touched, credited: credited.length,
+    creditMore: credited.filter((x) => x.dMe > x.dPartner).length,
+    partners, bestPartner, opponents, notFaced, notPartnered, partnerAvg, oppAvg,
+    toughest, easiest, upsets, upsetWin, board, star, drawRank, drawN: draws.length,
+    nightRank, scoredN: scored.length, since, sinceGap, usual, trend, bests,
+    close: { now: close(games), all: close(allTo) }, shut: { now: shut(games), all: shut(allTo) },
+    bestRun, lateNow, lateAll, live,
+    prevDate: ci > 0 ? career[ci - 1].night.date : "",
+    nextDate: ci < career.length - 1 ? career[ci + 1].night.date : "",
+  };
+}
+
+/* ---- drawing it ----------------------------------------------------------- */
+
+/** One sentence on the night: a best if there is one, then whether it cleared
+ *  the luck band, then the draw if it was the hardest anyone had. */
+function verdictOf(v) {
+  const s = v.sum, who = esc(v.who);
+  if (!s.hasExp) {
+    return `Too early in the log for expectations: fewer than ${RECAP_MIN_BEFORE} games `
+      + `came before this night, so this is the record and nothing else.`;
+  }
+  const out = [];
+  if (v.nightRank === 1 && v.scoredN >= 5) out.push(`${who}&rsquo;s best night against the ratings yet.`);
+  else if (v.since && v.sinceGap >= 3) {
+    out.push(`${who}&rsquo;s best night against the ratings since ${esc(v.since.night.date)}.`);
+  }
+  out.push(s.resid > s.bandR ? "Above their ratings, by more than luck usually explains."
+    : s.resid < -s.bandR ? "Below their ratings, by more than luck usually explains. It happens to everyone."
+    : out.length ? "Still inside the luck band, though: luck alone could have done it."
+    : "Right about where the ratings had them: inside the luck band.");
+  if (v.drawRank === 1 && v.drawN >= 4) out.push("The toughest draw of anyone there.");
+  return (v.night.live ? "So far: " : "") + out.join(" ");
+}
+
+function tileHTML(k, val, cls, sub) {
+  return `<div class="rstat"><div class="k">${k}</div>`
+    + `<div class="v${cls ? " " + cls : ""}">${val}</div>`
+    + (sub ? `<div class="s">${sub}</div>` : "") + `</div>`;
+}
+const kvHTML = (k, val, sub) => `<div class="kv"><span class="kk">${k}</span>`
+  + `<span class="vv">${val}${sub ? `<i>${sub}</i>` : ""}</span></div>`;
+const deltaHTML = (d, cls, who) => `<span class="idelta ${d.d >= 0 ? "up" : "down"}${d.p === who ? " me" : ""}">`
+  + `${esc(d.p)} <b>${signed(d.d, 2)}</b></span>`;
+
+/** "expected 11–8.4", their side first. */
+function expScore(x) {
+  const e = x.exp, T = x.T;
+  return e >= 0 ? `${T}–${Math.max(0, T - e).toFixed(1)}` : `${Math.max(0, T + e).toFixed(1)}–${T}`;
+}
+
+function recapSummaryHTML(v) {
+  const s = v.sum;
+  const tiles = [];
+  if (s.hasExp) {
+    const dw = s.wins - s.expW;
+    tiles.push(tileHTML("Wins vs expected", signed(dw) || "0", beyond(dw, s.bandW),
+      `${s.wins} won &middot; ${s.expW.toFixed(1)} expected &middot; luck &plusmn;${s.bandW.toFixed(1)}`));
+    tiles.push(tileHTML("Points vs expected", signed(s.resid) || "0", beyond(s.resid, s.bandR),
+      `over ${plural(s.n, "game")} &middot; luck &plusmn;${s.bandR.toFixed(1)}`));
+  } else {
+    tiles.push(tileHTML("Win rate", `${pct(s.wins / s.n)}%`, "", plural(s.n, "game")));
+    tiles.push(tileHTML("Points a game", signed(s.diff / s.n) || "0", "", "no expectations yet"));
+  }
+  tiles.push(v.move
+    ? tileHTML("Rating, this night", signed(v.move.d, 2) || "0", beyond(v.move.d, v.move.band),
+      `luck &plusmn;${v.move.band.toFixed(2)}` + (v.after !== null ? ` &middot; now ${signed(v.after, 2) || "0"}` : ""))
+    : tileHTML("Rating, this night", "&mdash;", "dim", `still settling: under ${MIN_IN_WINDOW} games before it`));
+  tiles.push(v.rankA
+    ? tileHTML("Standing", ord(v.rankA), "", (v.rankB ? (v.rankB === v.rankA ? "unchanged" : `was ${ord(v.rankB)}`)
+      : "first time ranked") + ` &middot; of ${v.rankedN}`)
+    : tileHTML("Standing", "&mdash;", "dim", `ranked from ${chartMinGames()} games`));
+  const court = v.live
+    ? (v.live.rounds ? `sat ${v.live.sat} of ${plural(v.live.rounds, "round")}` : "tonight")
+      + (v.live.smalls.length ? ` &middot; +${v.live.smalls.length} unrated` : "")
+    : `of the night&rsquo;s ${v.nightGames}`;
+  tiles.push(tileHTML("Court time", plural(s.n, "game"), "", court));
+  if (s.hasExp) {
+    tiles.push(tileHTML("The draw", signed(s.draw) || "0", "",
+      `expected margin a game` + (v.drawRank && v.drawN > 1
+        ? ` &middot; ${v.drawRank === 1 ? "toughest" : ord(v.drawRank) + " toughest"} of ${v.drawN}` : "")));
+  }
+  return `<section class="rsum">
+    <div class="rhead">
+      <p class="rname">${esc(v.who)}</p>
+      <span class="rdate">${dayName(v.night.t)} ${esc(v.night.date)}${v.night.live ? " &middot; tonight" : ""}</span>
+    </div>
+    <div class="rrec"><span class="rwl">${s.wins}&ndash;${s.losses}</span>
+      <span class="rpts">points ${s.pf}&ndash;${s.pa} &middot; <b>${signed(s.diff, 0) || "0"}</b></span></div>
+    <p class="rverdict">${verdictOf(v)}</p>
+    <div class="rstats">${tiles.join("")}</div>
+    ${v.fresh ? `<p class="note" style="margin-top:10px">${esc(v.who)} had fewer than
+      ${MIN_IN_WINDOW} games before this night, so the expectations treated them as an
+      average player.</p>` : ""}
+    ${(() => {
+      const short = Array.from(new Set(v.games.filter((x) => x.T !== S.target).map((x) => x.T)))
+        .sort((a, b) => a - b);
+      return short.length ? `<p class="note" style="margin-top:10px">${v.games.every((x) => x.T !== S.target)
+        ? "Every game" : "Some games"} here went to ${short.join(" or ")} rather than ${S.target}, and
+        each is judged as the race it actually was.</p>` : "";
+    })()}
+    <div class="btn-row" style="margin-top:14px">
+      <button type="button" class="btn small ghost" id="recapCopy">Copy as text</button>
+    </div>
+    <div id="recapCopyOut" class="hidden"></div>
+  </section>`;
+}
+
+function recapGamesHTML(v) {
+  const s = v.sum;
+  const scale = Math.max(4, ...v.games.map((x) => Math.abs(x.resid || 0)));
+  const rows = [];
+  let at = 0;
+  const gapRow = (n) => `<div class="mrow rgap">${plural(n, "game")} without ${esc(v.who)}</div>`;
+  v.games.forEach((x) => {
+    if (x.j > at) rows.push(gapRow(x.j - at));
+    at = x.j + 1;
+    const tags = [];
+    if (x.p !== null && x.won && x.p <= UPSET) tags.push(`<span class="rtag hot">upset win &middot; ${chance(x.p)}%</span>`);
+    if (x.p !== null && !x.won && x.p >= 1 - UPSET) tags.push(`<span class="rtag">upset loss &middot; was ${chance(x.p)}%</span>`);
+    if (x.firstWin) tags.push(`<span class="rtag hot">first win v this pair</span>`);
+    if (x.firstTogether) tags.push(`<span class="rtag">first time with ${esc(x.partner)}</span>`);
+    if (Math.abs(x.margin) === 2) tags.push(`<span class="rtag">by two</span>`);
+    if (x.won && x.ts === 0) tags.push(`<span class="rtag hot">shutout</span>`);
+    if (!x.won && x.ms === 0) tags.push(`<span class="rtag">shut out</span>`);
+    if (x.T !== S.target) tags.push(`<span class="rtag">to ${x.T}</span>`);
+    const w = x.resid === null ? 0 : Math.min(1, Math.abs(x.resid) / scale) * 50;
+    rows.push(`<div class="mrow rgame" data-j="${x.j}">
+      <div class="mhead">
+        <span class="mteams"><span class="rn">${x.j + 1}</span> with ${esc(x.partner)}
+          <i class="v"> v </i>${teamHTML(x.theirs)}</span>
+        <span class="rsc ${x.won ? "won" : "lost"}">${x.won ? "W" : "L"} ${x.ms}&ndash;${x.ts}</span>
+      </div>
+      ${x.exp !== null ? `<div class="mmeta">expected <b>${expScore(x)}</b> &middot; ${chance(x.p)}% to win
+        &middot; quality ${x.q}</div>
+      <div class="rres"><span class="rbar"><i class="${x.resid >= 0 ? "pos" : "neg"}" style="width:${w.toFixed(1)}%"></i></span>
+        <span class="mono"><b class="${x.resid >= 0 ? "up" : "down"}">${signed(x.resid) || "0"}</b> vs expected</span></div>` : ""}
+      ${tags.length ? `<div class="rtags">${tags.join("")}</div>` : ""}
+      ${x.parts.length ? `<div class="ideltas">${x.parts.map((d) => deltaHTML(d, "", v.who)).join("")}</div>` : ""}
+    </div>`);
+  });
+  if (at < v.nightGames) rows.push(gapRow(v.nightGames - at));
+  const smalls = v.live ? v.live.smalls.map((g) => `<div class="mrow rgap">${SMALL_LABEL[g.kind]}
+    &middot; ${sidesOf(g).map((t) => esc(t.join(" & "))).join(" v ")} &middot; ${scoresOf(g).join("&ndash;")}
+    &middot; not rated</div>`) : [];
+  return `<section>
+    <h2>Game by game &middot; ${s.n}</h2>
+    ${s.hasExp && s.n > 1 ? `<figure class="figure rfig">
+      <figcaption>Points against expectations, added up game by game. Shaded:
+      where luck alone lands 9 times in 10. Filled dot: won.</figcaption>
+      <div class="chartwrap" id="recapRun"></div>
+    </figure>` : ""}
+    <div class="mlist">${rows.concat(smalls).join("")}</div>
+    <p class="note" style="margin-top:10px">Numbered by the night&rsquo;s game order.
+    ${s.hasExp ? `Expected scores come from the ratings as they stood before the
+    night began, so nothing tonight fed its own forecast.` : ""}
+    The coloured names are what each game did to the four ratings in it.</p>
+  </section>`;
+}
+
+function recapPartnersHTML(v) {
+  if (!v.partners.length) return "";
+  return `<section>
+    <h2>Partners</h2>
+    <div class="mlist">${v.partners.map((p) => `<div class="mrow">
+      <div class="mhead">
+        <span class="mteams">${esc(p.p)}${p === v.bestPartner && p.resid > 0 ? ` <span class="rtag hot">best tonight</span>` : ""}</span>
+        <span class="mono rsc">${p.wins}&ndash;${p.n - p.wins}</span>
+      </div>
+      <div class="mmeta">${p.resid !== null ? `tonight <b class="${p.resid >= 0 ? "up" : "down"}">${signed(p.resid) || "0"}</b>
+        vs expected over ${plural(p.n, "game")}` : plural(p.n, "game")}
+        ${p.first ? ` &middot; first time together` : ""}</div>
+      <div class="mmeta">together ${p.allW}&ndash;${p.allN - p.allW} all-time${p.chem
+        ? ` &middot; <b class="${beyond(p.chem.per, p.chem.band)}">${signed(p.chem.per) || "0"}</b> a game
+           against the ratings, &plusmn;${p.chem.band.toFixed(1)} over ${p.chem.n}` : ""}</div>
+    </div>`).join("")}</div>
+    <p class="note" style="margin-top:10px">A margin belongs to the pair, so a partner&rsquo;s
+    &ldquo;vs expected&rdquo; is shared credit. Together-all-time is coloured only once it
+    clears luck: under that, the pair are doing what their two ratings add up to.</p>
+  </section>`;
+}
+
+function recapOpponentsHTML(v) {
+  const lines = [];
+  if (v.pre) {
+    lines.push(kvHTML("Partners averaged", signed(v.partnerAvg, 2) || "0", "rating, going in"));
+    lines.push(kvHTML("Opponents averaged", signed(v.oppAvg, 2) || "0", "rating, going in"));
+    lines.push(kvHTML("Expected margin a game", signed(v.sum.draw) || "0",
+      v.drawRank && v.drawN > 1 ? `${v.drawRank === 1 ? "toughest" : ord(v.drawRank) + " toughest"} draw of ${v.drawN}` : ""));
+  }
+  const gameRef = (x) => `game ${x.j + 1}, ${teamHTML(x.theirs)} &middot; ${chance(x.p)}%`;
+  if (v.toughest) lines.push(kvHTML("Toughest game", gameRef(v.toughest), v.toughest.won ? "won it" : "lost it"));
+  if (v.easiest && v.easiest !== v.toughest) lines.push(kvHTML("Easiest game", gameRef(v.easiest), v.easiest.won ? "won it" : "lost it"));
+  return `<section>
+    <h2>Opponents &amp; the draw</h2>
+    ${lines.length ? `<div class="kvs">${lines.join("")}</div>` : ""}
+    <div class="mlist" style="margin-top:12px">${v.opponents.map((o) => `<div class="mrow">
+      <div class="mhead"><span class="mteams">${esc(o.p)}</span>
+        <span class="mono rsc">${o.wins}&ndash;${o.n - o.wins}</span></div>
+      <div class="mmeta">across the net ${plural(o.n, "time")} tonight &middot;
+        ${o.allW}&ndash;${o.allN - o.allW} against them all-time</div>
+    </div>`).join("")}</div>
+    ${v.notFaced.length ? `<p class="note" style="margin-top:10px">Never across the net
+      tonight: <b>${esc(v.notFaced.join(", "))}</b>.</p>` : ""}
+    ${v.notPartnered.length ? `<p class="note" style="margin-top:6px">Never partnered
+      tonight: <b>${esc(v.notPartnered.join(", "))}</b>.</p>` : ""}
+  </section>`;
+}
+
+function recapRatingHTML(v) {
+  const lines = [];
+  if (v.move) lines.push(kvHTML("This night&rsquo;s games",
+    `<b class="${beyond(v.move.d, v.move.band)}">${signed(v.move.d, 2) || "0"}</b>`,
+    `luck &plusmn;${v.move.band.toFixed(2)}`));
+  if (v.after !== null) lines.push(kvHTML("Rating after the night", signed(v.after, 2) || "0",
+    v.rankA ? `${ord(v.rankA)} of ${v.rankedN}` : ""));
+  if (v.before !== null) lines.push(kvHTML("Going in", signed(v.before, 2) || "0",
+    v.rankB ? `${ord(v.rankB)}` : ""));
+  if (v.passed.length) lines.push(kvHTML("Passed", esc(v.passed.join(", "))));
+  if (v.passedBy.length) lines.push(kvHTML("Passed by", esc(v.passedBy.join(", "))));
+  if (v.helped && v.helped.dMe > 0) lines.push(kvHTML("Helped most",
+    `game ${v.helped.j + 1} &middot; <b class="up">${signed(v.helped.dMe, 2)}</b>`));
+  if (v.hurt && v.hurt.dMe < 0) lines.push(kvHTML("Hurt most",
+    `game ${v.hurt.j + 1} &middot; <b class="down">${signed(v.hurt.dMe, 2)}</b>`));
+  if (v.touched.length) lines.push(kvHTML("Their games moved",
+    v.touched.map((d) => `${esc(d.p)} <b class="${d.d >= 0 ? "up" : "down"}">${signed(d.d, 2) || "0"}</b>`).join(", ")));
+  const view = `${S.window ? "last " + S.window + " games" : "whole log"}${S.fade ? ", fade " + S.fade : ""}`;
+  return `<section>
+    <h2>Rating</h2>
+    <div class="kvs">${lines.join("") || kvHTML("Rating", "&mdash;", "not enough games yet")}</div>
+    ${v.trend.length >= 2 ? `<figure class="figure rfig">
+      <figcaption>Rating at the end of each of their last ${Math.min(RECAP_TREND, v.trend.length)}
+      nights; this one is the ringed dot.</figcaption>
+      <div class="chartwrap" id="recapTrend"></div>
+    </figure>` : ""}
+    <p class="note" style="margin-top:10px">On the Ratings tab&rsquo;s settings (${view}),
+    so these match its chart. The night is measured as one moment, so the game-by-game
+    parts add up to its total exactly. A winner can lose rating: beating a weaker
+    pair by less than expected is evidence against you.</p>
+  </section>`;
+}
+
+function recapUsualHTML(v) {
+  const s = v.sum, u = v.usual, lines = [];
+  if (s.hasExp) {
+    lines.push(kvHTML("Against the ratings", `<b class="${beyond(s.resid, s.bandR)}">${signed(s.per) || "0"}</b> a game`,
+      v.scoredN > 1 ? `${ord(v.nightRank)} of ${v.scoredN} nights` : "first night with expectations"));
+  }
+  if (u) {
+    if (u.per !== null) lines.push(kvHTML("Their usual night", `${signed(u.per) || "0"} a game`, "against the ratings"));
+    lines.push(kvHTML("Win rate", `${pct(s.wins / s.n)}%`, `usually ${pct(u.winRate)}%`));
+    lines.push(kvHTML("Points a game", signed(s.diff / s.n) || "0", `usually ${signed(u.margin) || "0"}`));
+    lines.push(kvHTML("Games", String(s.n), `usually ${u.games.toFixed(1)}`));
+  }
+  return `<section>
+    <h2>Against their other nights</h2>
+    ${lines.length ? `<div class="kvs">${lines.join("")}</div>` : ""}
+    ${u ? `<p class="note" style="margin-top:10px">&ldquo;Usually&rdquo; is their
+      ${plural(u.nights, "night")} before this one.</p>` : `<p class="note">Their first night: nothing to compare with yet.</p>`}
+  </section>`;
+}
+
+function recapBestsHTML(v) {
+  return `<section>
+    <h2>Bests, firsts &amp; milestones</h2>
+    ${v.bests.length ? `<ul class="rlist">${v.bests.map((b) => `<li>${b}</li>`).join("")}</ul>`
+      : `<p class="note">Nothing record-breaking this time.</p>`}
+  </section>`;
+}
+
+function recapOddsHTML(v) {
+  const lines = [];
+  const rec = (c) => `${c.w}&ndash;${c.n - c.w}`;
+  lines.push(kvHTML("Games decided by two", rec(v.close.now), `${rec(v.close.all)} all-time`));
+  lines.push(kvHTML("Shutouts won / lost", `${v.shut.now.won} / ${v.shut.now.lost}`,
+    `${v.shut.all.won} / ${v.shut.all.lost} all-time`));
+  lines.push(kvHTML("Longest winning run", plural(v.bestRun, "game")));
+  if (v.lateNow) lines.push(kvHTML("First half / second half", `${signed(v.lateNow.early) || "0"} / ${signed(v.lateNow.late) || "0"}`,
+    "a game, vs expected"));
+  if (v.lateAll) {
+    const d = v.lateAll.diff, cls = beyond(d, v.lateAll.band);
+    lines.push(kvHTML("Late in the night, usually", `<b class="${cls}">${signed(d) || "0"}</b> a game`,
+      cls === "dim" ? `no different from early, within &plusmn;${v.lateAll.band.toFixed(1)}`
+        : `${d > 0 ? "stronger" : "weaker"} late, beyond luck &middot; ${v.lateAll.nights} nights`));
+  }
+  if (v.credited) lines.push(kvHTML("Rated above their partner", `${v.creditMore} of ${v.credited}`,
+    "games, by what each game did"));
+  return `<section>
+    <h2>Odds &amp; ends</h2>
+    <div class="kvs">${lines.join("")}</div>
+  </section>`;
+}
+
+function recapBoardHTML(v) {
+  return `<section>
+    <h2>The whole night</h2>
+    <div class="mlist">${v.board.map((b) => {
+      const su = b.su;
+      return `<div class="mrow rboard${b.p === v.who ? " me" : ""}">
+        <div class="mhead">
+          <span class="mteams"><button type="button" class="rwho" data-who="${esc(b.p)}">${esc(b.p)}</button>
+            ${b.p === v.star ? `<span class="rtag hot">player of the night</span>` : ""}</span>
+          <span class="mono rsc">${su.wins}&ndash;${su.losses}</span>
+        </div>
+        <div class="mmeta">${su.hasExp ? `vs expected <b class="${beyond(su.resid, su.bandR)}">${signed(su.per) || "0"}</b> a game`
+          : `points ${signed(su.diff / su.n) || "0"} a game`}${b.d !== null
+          ? ` &middot; rating <b class="${b.d >= 0 ? "up" : "down"}">${signed(b.d, 2) || "0"}</b>` : ""}</div>
+      </div>`;
+    }).join("")}</div>
+    <p class="note" style="margin-top:10px">Ordered by points against expectations a
+    game, not by wins, so the night belongs to whoever beat their own ratings most
+    &mdash; whatever those ratings are. Player of the night needs half the night&rsquo;s
+    games or more. Tap a name to see their night.</p>
+  </section>`;
+}
+
+/** The night as a line: points against expectations, added up game by game,
+ *  inside the funnel luck alone fills 9 times in 10. */
+function drawRecapRun(host, games, sigma) {
+  host.innerHTML = "";
+  const N = games.length;
+  const pts = [{ x: 0, y: 0 }];
+  let cum = 0;
+  games.forEach((g, n) => { cum += g.resid; pts.push({ x: n + 1, y: cum, g }); });
+  const W = Math.max(280, host.clientWidth || 320), H = 170;
+  const padL = 34, padR = 48, padT = 10, padB = 24;
+  const iw = W - padL - padR, ih = H - padT - padB;
+  const band = (k) => BAND_Z * sigma * Math.sqrt(k);
+  let lo = Math.min(-band(N), ...pts.map((p) => p.y)), hi = Math.max(band(N), ...pts.map((p) => p.y));
+  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const X = (x) => padL + x / N * iw, Y = (y) => padT + (hi - y) / (hi - lo) * ih;
+  const svg = mk("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", height: H, role: "img",
+    "aria-label": "Points against expectations through the night" }, host);
+  let d = `M${X(0)} ${Y(0)}`;
+  for (let k = 1; k <= N; k++) d += ` L${X(k).toFixed(1)} ${Y(band(k)).toFixed(1)}`;
+  for (let k = N; k >= 0; k--) d += ` L${X(k).toFixed(1)} ${Y(-band(k)).toFixed(1)}`;
+  mk("path", { d: d + " Z", fill: "var(--sunk)", stroke: "none" }, svg);
+  for (const { v, text } of yTicks(lo, hi)) {
+    mk("line", { x1: padL, x2: padL + iw, y1: Y(v), y2: Y(v), stroke: "var(--grid)", "stroke-width": 1 }, svg);
+    mk("text", { x: padL - 6, y: Y(v) + 3.5, "text-anchor": "end", fill: "var(--ink-3)",
+      "font-size": 10, "font-family": "var(--mono)" }, svg).textContent = text;
+  }
+  mk("line", { x1: padL, x2: padL + iw, y1: Y(0), y2: Y(0), stroke: "var(--rule-2)", "stroke-width": 1.5 }, svg);
+  const every = Math.ceil(N / Math.max(2, Math.floor(iw / 26)));
+  pts.slice(1).forEach((p, n) => {
+    if (n % every && n !== N - 1) return;
+    mk("text", { x: X(p.x), y: H - 8, "text-anchor": "middle", fill: "var(--ink-3)",
+      "font-size": 10, "font-family": "var(--mono)" }, svg).textContent = String(p.g.j + 1);
+  });
+  mk("path", { d: pts.map((p, n) => (n ? "L" : "M") + X(p.x).toFixed(1) + " " + Y(p.y).toFixed(1)).join(" "),
+    fill: "none", stroke: "var(--court)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+  pts.slice(1).forEach((p) => {
+    const c = mk("circle", { cx: X(p.x), cy: Y(p.y), r: 4.5, "stroke-width": 2, stroke: "var(--court)",
+      fill: p.g.won ? "var(--court)" : "var(--card)", "data-j": p.g.j, class: "rdot" }, svg);
+    mk("title", {}, c).textContent = `Game ${p.g.j + 1}: ${p.g.won ? "won" : "lost"} ${p.g.ms}–${p.g.ts}, `
+      + `${signed(p.g.resid) || "0"} vs expected, running ${signed(p.y) || "0"}`;
+  });
+  const end = pts[pts.length - 1];
+  mk("text", { x: X(end.x) + 8, y: Y(end.y) + 4, fill: "var(--ink)", "font-size": 12, "font-weight": 700,
+    "font-family": "var(--mono)" }, svg).textContent = signed(end.y) || "0";
+}
+
+/** Their rating at the end of each of their recent nights, this one ringed. */
+function drawRecapTrend(host, trend) {
+  host.innerHTML = "";
+  const pts = trend.slice(-RECAP_TREND);
+  const W = Math.max(280, host.clientWidth || 320), H = 130;
+  const padL = 34, padR = 52, padT = 12, padB = 22;
+  const iw = W - padL - padR, ih = H - padT - padB;
+  let lo = Math.min(...pts.map((p) => p.v)), hi = Math.max(...pts.map((p) => p.v));
+  const pad = Math.max(0.3, (hi - lo) * 0.15); lo -= pad; hi += pad;
+  const X = (n) => padL + (pts.length === 1 ? iw / 2 : n / (pts.length - 1) * iw);
+  const Y = (y) => padT + (hi - y) / (hi - lo) * ih;
+  const svg = mk("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", height: H, role: "img",
+    "aria-label": "Rating at the end of each recent night" }, host);
+  for (const { v, text } of yTicks(lo, hi)) {
+    mk("line", { x1: padL, x2: padL + iw, y1: Y(v), y2: Y(v), stroke: "var(--grid)", "stroke-width": 1 }, svg);
+    mk("text", { x: padL - 6, y: Y(v) + 3.5, "text-anchor": "end", fill: "var(--ink-3)",
+      "font-size": 10, "font-family": "var(--mono)" }, svg).textContent = text;
+  }
+  // month and day: ten nights span weeks, and "9/26" read as a date when it
+  // meant a month and year
+  [0, pts.length - 1].forEach((n) => {
+    const [m, d] = pts[n].date.split("/");
+    mk("text", { x: X(n), y: H - 6, "text-anchor": n ? "end" : "start", fill: "var(--ink-3)",
+      "font-size": 10, "font-family": "var(--mono)" }, svg).textContent = `${m}/${d}`;
+  });
+  mk("path", { d: pts.map((p, n) => (n ? "L" : "M") + X(n).toFixed(1) + " " + Y(p.v).toFixed(1)).join(" "),
+    fill: "none", stroke: "var(--court)", "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+  pts.forEach((p, n) => {
+    const c = mk("circle", { cx: X(n), cy: Y(p.v), r: p.cur ? 5.5 : 3.5, fill: "var(--court)",
+      stroke: p.cur ? "var(--ink)" : "var(--card)", "stroke-width": 2 }, svg);
+    mk("title", {}, c).textContent = `${p.date}: ${signed(p.v, 2) || "0"}`;
+    if (p.cur) mk("text", { x: X(n) + 9, y: Y(p.v) + 4, fill: "var(--ink)", "font-size": 12,
+      "font-weight": 700, "font-family": "var(--mono)" }, svg).textContent = signed(p.v, 2) || "0";
+  });
+}
+
+/** The night in a few lines, for the group chat. */
+function recapText(v) {
+  const s = v.sum, L = [];
+  L.push(`${v.who} · ${dayName(v.night.t)} ${v.night.date}${v.night.live ? " (so far)" : ""}`);
+  L.push(`${s.wins}–${s.losses} · points ${s.pf}–${s.pa} (${signed(s.diff, 0) || "0"})`);
+  if (s.hasExp) {
+    L.push(`Wins: ${s.wins} against ${s.expW.toFixed(1)} expected (${signed(s.wins - s.expW) || "0"})`);
+    L.push(`Points vs expected: ${signed(s.resid) || "0"} (luck ±${s.bandR.toFixed(1)})`);
+  }
+  if (v.move) {
+    L.push(`Rating: ${signed(v.move.d, 2) || "0"} (luck ±${v.move.band.toFixed(2)})`
+      + (v.rankA ? ` · ${v.rankB && v.rankB !== v.rankA ? ord(v.rankB) + " → " : ""}${ord(v.rankA)} of ${v.rankedN}` : ""));
+  }
+  if (v.bestPartner && v.bestPartner.resid > 0) {
+    L.push(`Best partner: ${v.bestPartner.p} (${signed(v.bestPartner.resid)} vs expected)`);
+  }
+  if (v.upsetWin) {
+    const u = v.upsetWin;
+    L.push(`Upset: won ${u.ms}–${u.ts} as a ${chance(u.p)}% underdog, with ${u.partner} v ${u.theirs.join(" & ")}`);
+  }
+  if (v.star) L.push(`Player of the night: ${v.star}`);
+  return L.join("\n");
+}
+
+let RECAP_VIEW = { who: "", date: "", prev: "", next: "" };
+
+function renderRecap() {
+  renderFoot();
+  const R = recapData();
+  const body = $("#recapBody"), pick = $("#recapPick"), sel = $("#recapNight"), note = $("#recapNote");
+  if (!R.nights.length) {
+    RECAP_VIEW = { who: "", date: "", prev: "", next: "" };
+    sel.innerHTML = ""; pick.innerHTML = "";
+    note.textContent = "No games logged yet.";
+    body.innerHTML = "";
+    $("#recapPrev").disabled = $("#recapNext").disabled = true;
+    return;
+  }
+
+  let k = R.nights.length - 1;
+  if (S.recapNight) {
+    const t = dayOf(S.recapNight), f = R.nights.findIndex((n) => n.t === t);
+    if (f >= 0) k = f;
+  }
+  const night = R.nights[k];
+  const count = Object.create(null);
+  for (let i = night.s; i <= night.e; i++) {
+    playersOf(R.games[i]).forEach((p) => { count[p] = (count[p] || 0) + 1; });
+  }
+  const players = Object.keys(count).sort();
+  // whoever was asked for, if they played; otherwise whoever played most
+  const who = count[S.recapWho] ? S.recapWho
+    : players.slice().sort((x, y) => count[y] - count[x] || x.localeCompare(y))[0];
+
+  sel.innerHTML = R.nights.map((n, j) => ({ n, j })).reverse().map(({ n, j }) =>
+    `<option value="${j === R.nights.length - 1 ? "" : esc(n.date)}"${j === k ? " selected" : ""}>`
+    + `${dayName(n.t)} ${esc(n.date)} &middot; ${plural(n.e - n.s + 1, "game")}${n.live ? " &middot; tonight" : ""}`
+    + `</option>`).join("");
+
+  pick.innerHTML = "";
+  for (const p of players) {
+    const b = document.createElement("button");
+    b.className = "chip"; b.type = "button";
+    b.setAttribute("aria-pressed", p === who ? "true" : "false");
+    b.innerHTML = `${esc(p)}<span class="r">${count[p]}</span>`;
+    b.onclick = () => { S.recapWho = p; save(); renderRecap(); };
+    pick.appendChild(b);
+  }
+  note.innerHTML = S.recapWho && S.recapWho !== who && !count[S.recapWho]
+    ? `<b>${esc(S.recapWho)}</b> did not play this night, so this is ${esc(who)}&rsquo;s.` : "";
+
+  const v = recapOf(R, who, k);
+  RECAP_VIEW = { who, date: night.date, prev: v.prevDate, next: v.nextDate };
+  $("#recapPrev").disabled = !v.prevDate;
+  $("#recapNext").disabled = !v.nextDate;
+
+  body.innerHTML = `<div class="recaplayout">
+    <div class="recapmain">${recapSummaryHTML(v)}${recapGamesHTML(v)}</div>
+    <div class="recapside">${recapPartnersHTML(v)}${recapOpponentsHTML(v)}${recapRatingHTML(v)}
+      ${recapUsualHTML(v)}${recapBestsHTML(v)}${recapOddsHTML(v)}${recapBoardHTML(v)}</div>
+  </div>`;
+
+  const run = $("#recapRun");
+  if (run) {
+    drawRecapRun(run, v.games, R.sigma);
+    run.querySelectorAll(".rdot").forEach((c) => {
+      const row = () => body.querySelector(`.rgame[data-j="${c.getAttribute("data-j")}"]`);
+      c.addEventListener("pointerenter", () => { const r = row(); if (r) r.classList.add("on"); });
+      c.addEventListener("pointerleave", () => { const r = row(); if (r) r.classList.remove("on"); });
+      c.addEventListener("click", () => { const r = row(); if (r) r.scrollIntoView({ block: "center", behavior: "smooth" }); });
+    });
+  }
+  const trend = $("#recapTrend");
+  if (trend) drawRecapTrend(trend, v.trend);
+
+  body.querySelectorAll(".rwho").forEach((b) => {
+    b.onclick = () => { S.recapWho = b.dataset.who; save(); renderRecap(); window.scrollTo({ top: 0 }); };
+  });
+  $("#recapCopy").onclick = () => {
+    const text = recapText(v), out = $("#recapCopyOut");
+    out.innerHTML = `<textarea class="csvbox" rows="${text.split("\n").length + 1}" readonly></textarea>`;
+    const ta = out.querySelector("textarea");
+    ta.value = text; out.classList.remove("hidden");
+    const fallback = () => { ta.select(); toast("Select and copy the text below"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => toast("Night copied")).catch(fallback);
+    } else fallback();
+  };
+}
+
 /* ==================================================================== misc */
 function renderFoot() {
   const html = `
@@ -5298,6 +6479,7 @@ function renderFoot() {
   $("#foot").innerHTML = html;
   $("#foot2").innerHTML = html;
   $("#foot3").innerHTML = html;
+  $("#foot4").innerHTML = html;
 }
 
 function csvText() {
@@ -5428,6 +6610,19 @@ function wire() {
     save(); renderRatings();
   };
   $("#holdWho").onchange = () => { S.hold = $("#holdWho").value; save(); renderRatings(); };
+
+  /* The Recap's night. Picking the newest stores nothing, so the tab keeps
+   * following the latest night -- tonight appears as soon as a game is saved.
+   * The arrows step through the nights the player on screen actually played. */
+  const recapGo = (date) => {
+    const R = recapData();
+    const last = R.nights.length ? R.nights[R.nights.length - 1] : null;
+    S.recapNight = !date || (last && dayOf(date) === last.t) ? "" : date;
+    save(); renderRecap();
+  };
+  $("#recapNight").onchange = () => recapGo($("#recapNight").value);
+  $("#recapPrev").onclick = () => { if (RECAP_VIEW.prev) recapGo(RECAP_VIEW.prev); };
+  $("#recapNext").onclick = () => { if (RECAP_VIEW.next) recapGo(RECAP_VIEW.next); };
 
   /* Score entry is delegated: the planned cards are rebuilt on every render,
      so per-element handlers would go stale the moment a game is saved. */
@@ -5887,13 +7082,16 @@ function refresh() {
  * "ann" in a hand-typed link still finds Ann.
  */
 function applyLinkWho() {
-  const { tab, who, ratings } = LINK_VIEW;
+  const { tab, who, ratings, night } = LINK_VIEW;
   stripLinkView();
   const known = rosterOf(allGames());
   const canon = (n) => known.find((k) => k.toLowerCase() === n.toLowerCase()) || n;
   CHARTABLE = chartable();
   const view = applyLinkRatings(ratings, canon);
-  if (!who.length) { if (view) { save(); render(); } return; }
+  // a night that is not a date is ignored rather than guessed at
+  const dated = !!night && !isNaN(dayOf(night));
+  if (dated) S.recapNight = night;
+  if (!who.length) { if (view || dated) { save(); render(); } return; }
   const names = Array.from(new Set(who.map(canon)));
   const on = tab || S.tab;
   if (on === "ratings") {
@@ -5901,6 +7099,9 @@ function applyLinkWho() {
     if (shown.length) S.shown = shown;
   } else if (on === "matchups") {
     S.matchupSel = names.filter((p) => known.includes(p));
+  } else if (on === "recap") {
+    const p = names.find((n) => known.includes(n));
+    if (p) S.recapWho = p;
   } else {
     S.here = names;
     names.forEach((p) => { if (!known.includes(p) && !S.extra.includes(p)) S.extra.push(p); });
@@ -5937,7 +7138,7 @@ function applyLinkRatings(r, canon) {
 function stripLinkView() {
   try {
     const u = new URL(location.href);
-    const keys = ["tab", "who"].concat(LINK_RATINGS);
+    const keys = ["tab", "who", "night"].concat(LINK_RATINGS);
     if (!keys.some((k) => u.searchParams.has(k))) return;
     keys.forEach((k) => u.searchParams.delete(k));
     history.replaceState(null, "", u.pathname + u.search + u.hash);
@@ -5952,8 +7153,10 @@ function viewLink() {
   else if (linkSource()) u.searchParams.set("csv", linkSource());
   u.searchParams.set("tab", S.tab);
   const who = S.tab === "ratings" ? S.shown
-    : S.tab === "matchups" ? S.matchupSel : S.here;
+    : S.tab === "matchups" ? S.matchupSel
+    : S.tab === "recap" ? (RECAP_VIEW.who ? [RECAP_VIEW.who] : []) : S.here;
   if (who.length) u.searchParams.set("who", who.join(","));
+  if (S.tab === "recap" && RECAP_VIEW.date) u.searchParams.set("night", RECAP_VIEW.date);
   if (S.tab === "ratings") {
     u.searchParams.set("win", S.window);
     u.searchParams.set("fade", S.fade);

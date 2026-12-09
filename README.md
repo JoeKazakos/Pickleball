@@ -1,7 +1,8 @@
 # Paddle Up
 
 Courtside team-picking and running ratings for a pickleball group: who is here,
-what the night should look like, and how everyone's form is moving.
+what the night should look like, how everyone's form is moving, and how any
+one player's night went against what was expected of it.
 
 **This repository holds no game data of its own.** Opened with nothing else
 supplied, the app shows `sample.csv` -- a hundred games among eight players who
